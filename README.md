@@ -19,6 +19,7 @@ These stages were put together from the finished code, one commit each.
 | Stage | Name | What it adds |
 | --- | --- | --- |
 | 1 | Range prediction | Data pipeline, three models and a screen for range, driving time and driving style. |
+| 2 | Data and model screens | Data tab and Model tab. |
 
 
 ## Dataset
