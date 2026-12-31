@@ -7,7 +7,7 @@ import joblib
 import pandas as pd
 from streamlit.testing.v1 import AppTest
 
-from ev import behaviour, data, model
+from ev import behaviour, data, model, simulator
 
 ROW = dict(id=1, COND=1, Y=23, M=10, D=24, H=10, MIN=5, SEC=1, CH=80.0, SPD=50,
            ODO=100.0, ACC=10, BRK=0, AUT=200, AIR=0, ECO=0)
@@ -73,6 +73,29 @@ class DashboardTests(unittest.TestCase):
         app.slider[0].set_value(30).run()
         self.assertFalse(app.exception)
         self.assertNotEqual(app.metric[0].value, before)
+
+
+class SimulatorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bundle = joblib.load(model.MODEL_FILE)
+
+    def test_prediction_from_driving(self):
+        out = simulator.predict_drive(self.bundle, INPUTS)
+        self.assertTrue(50 < out["range_km"] < 300)
+        self.assertEqual(out["physics_km"], round(70 / 44 * 100))
+
+    def test_early_downhill_and_standstill_values_are_handled(self):
+        out = simulator.predict_drive(
+            self.bundle, {**INPUTS, "consumption": None, "speed": 0})
+        self.assertEqual((out["time"], out["physics_km"]), ("–", None))
+        out = simulator.predict_drive(self.bundle, {**INPUTS, "consumption": -12})
+        self.assertIsNone(out["physics_km"])
+
+    def test_road_profile(self):
+        road = simulator.road_profile()
+        self.assertGreater(road["length_km"], 60)
+        self.assertTrue(all(a > 0 for a in road["altitude"]))
 
 
 if __name__ == "__main__":
