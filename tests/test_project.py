@@ -7,7 +7,7 @@ import joblib
 import pandas as pd
 from streamlit.testing.v1 import AppTest
 
-from ev import behaviour, data, model, simulator
+from ev import behaviour, data, mapview, model, simulator
 
 ROW = dict(id=1, COND=1, Y=23, M=10, D=24, H=10, MIN=5, SEC=1, CH=80.0, SPD=50,
            ODO=100.0, ACC=10, BRK=0, AUT=200, AIR=0, ECO=0)
@@ -96,6 +96,18 @@ class SimulatorTests(unittest.TestCase):
         road = simulator.road_profile()
         self.assertGreater(road["length_km"], 60)
         self.assertTrue(all(a > 0 for a in road["altitude"]))
+
+class MapTests(unittest.TestCase):
+    def test_replay_stays_on_road_and_uses_unseen_predictions(self):
+        bundle = joblib.load(model.MODEL_FILE)
+        out = mapview.map_data(bundle, 0)
+        self.assertEqual(len(out["drivers"]), 8)
+        for run in out["drivers"].values():
+            self.assertEqual({len(v) for v in run.values()}, {len(run["km"])})
+            self.assertTrue(0 <= min(run["km"]) and max(run["km"]) <= out["distance"][-1])
+            self.assertEqual(run["km"], sorted(run["km"]))
+            self.assertIsNone(run["model"][0])
+            self.assertIsNotNone(run["model"][-1])
 
 
 if __name__ == "__main__":

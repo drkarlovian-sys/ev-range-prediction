@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from ev import behaviour, data, model
+from ev.mapview import map_tab
 from ev.simulator import simulator_tab
 
 st.set_page_config(page_title="EV Range Predictor", page_icon="🔋", layout="wide")
@@ -185,15 +186,18 @@ def main():
         st.error("No trained model found. Run `python train.py` first.")
         st.stop()
     bundle = load_bundle(model.MODEL_FILE.stat().st_mtime)
-    predict, simulator, dataset, evaluation = st.tabs(
+    predict, simulator, route, dataset, evaluation = st.tabs(
         [":material/speed: Predict",
          ":material/sports_esports: Simulator",
+         ":material/map: Replay map",
          ":material/table_chart: Data",
          ":material/query_stats: Model"])
     with predict:
         predict_tab(bundle)
     with simulator:
         simulator_tab(bundle)
+    with route:
+        map_tab(bundle, model.MODEL_FILE.stat().st_mtime)
     with dataset:
         data_tab(bundle)
     with evaluation:
